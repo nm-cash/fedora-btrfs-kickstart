@@ -1,0 +1,8 @@
+# Local drafts and notes (excluded from public repo)
+legacy/
+
+# Temporary and backup files
+*.bkp
+*.tmp
+*~
+.DS_Store
