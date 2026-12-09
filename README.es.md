@@ -99,7 +99,7 @@ Este repositorio resuelve el problema limpiamente con **[`updates.img`](updates.
      inst.ks=hd:LABEL=KS:/kickstart-btrfs.cfg inst.text
      ```
    *(Para VMs, reemplazá `kickstart-btrfs.cfg` por `kickstart-btrfs-vm.cfg`.)*
-3. Si hay un único disco interno (se excluyen USB y Ventoy automáticamente), el particionado y la instalación avanzan solos. Si hay más de un disco interno, se abre un selector interactivo en `tty6`.
+3. Si hay un único disco interno (se excluyen USB y Ventoy automáticamente), el particionado y la instalación avanzan solos. Si hay más de un disco interno, se abre un selector interactivo en `tty8`.
 4. Reiniciá, completá GNOME Initial Setup, abrí Ptyxis y ejecutá:
    ```bash
    sudo fedora-post-install
@@ -125,7 +125,7 @@ Este repositorio resuelve el problema limpiamente con **[`updates.img`](updates.
      inst.ks=hd:LABEL=KS:/kickstart-fde.cfg inst.updates=hd:LABEL=KS:/updates.img inst.text
      ```
    *(Para VMs, reemplazá `kickstart-fde.cfg` por `kickstart-fde-vm.cfg`.)*
-3. Durante `%pre` en `tty6`, el instalador:
+3. Durante `%pre` en `tty8`, el instalador:
    - Verifica que `updates.img` haya activado `encryption_support = True`.
    - Muestra el disco interno detectado y solicita confirmación (`SI`).
    - Solicita la passphrase de LUKS2 de forma oculta (se guarda únicamente en RAM `/tmp` con permisos `0600` y se destruye con `shred` en `%post --nochroot`, nunca en el `.cfg`).

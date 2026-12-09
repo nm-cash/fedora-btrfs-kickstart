@@ -99,7 +99,7 @@ This repository solves it cleanly with **[`updates.img`](updates.img)** (generat
      inst.ks=hd:LABEL=KS:/kickstart-btrfs.cfg inst.text
      ```
    *(For VMs, replace `kickstart-btrfs.cfg` with `kickstart-btrfs-vm.cfg`.)*
-3. If a single internal disk is present (USB/Ventoy devices are automatically excluded), partitioning and installation run unattended. If multiple internal disks are detected, an interactive disk picker opens on `tty6`.
+3. If a single internal disk is present (USB/Ventoy devices are automatically excluded), partitioning and installation run unattended. If multiple internal disks are detected, an interactive disk picker opens on `tty8`.
 4. Reboot into Fedora, complete GNOME Initial Setup, open Ptyxis, and run:
    ```bash
    sudo fedora-post-install
@@ -125,7 +125,7 @@ This repository solves it cleanly with **[`updates.img`](updates.img)** (generat
      inst.ks=hd:LABEL=KS:/kickstart-fde.cfg inst.updates=hd:LABEL=KS:/updates.img inst.text
      ```
    *(For VMs, replace `kickstart-fde.cfg` with `kickstart-fde-vm.cfg`.)*
-3. During `%pre` on `tty6`, the installer:
+3. During `%pre` on `tty8`, the installer:
    - Verifies that `updates.img` activated `encryption_support = True`.
    - Displays the target disk and asks for explicit confirmation (`SI`).
    - Prompts interactively for the LUKS2 passphrase (hidden input; written only to RAM `/tmp` with `0600` permissions and securely wiped with `shred` in `%post --nochroot` — never stored in the Kickstart file).
