@@ -186,13 +186,21 @@ echo ""
 echo "[Btrfs 2/2] Snapper, grub-btrfs y Btrfs Assistant (SysGuides/sysguides-snapper-fedora)..."
 read -rp "¿Clonar y ejecutar SysGuides/sysguides-snapper-fedora ahora? [S/n]: " DO_SNAPPER
 if [[ ! "${DO_SNAPPER:-S}" =~ ^[nN]$ ]]; then
-    git clone https://github.com/SysGuides/sysguides-snapper-fedora.git "${WORKDIR}/sysguides-snapper-fedora"
-    chmod +x "${WORKDIR}/sysguides-snapper-fedora/install.sh"
-    (cd "${WORKDIR}/sysguides-snapper-fedora" && ./install.sh)
-    echo ""
-    echo "Verificación de Snapper:"
-    snapper ls || true
-    snapper -c home ls || true
+    if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
+        chmod 0755 "${WORKDIR}"
+        git clone https://github.com/SysGuides/sysguides-snapper-fedora.git "${WORKDIR}/sysguides-snapper-fedora"
+        chmod +x "${WORKDIR}/sysguides-snapper-fedora/install.sh"
+        chown -R "${SUDO_USER}:${SUDO_USER}" "${WORKDIR}/sysguides-snapper-fedora"
+        (cd "${WORKDIR}/sysguides-snapper-fedora" && sudo -u "${SUDO_USER}" ./install.sh)
+        echo ""
+        echo "Verificación de Snapper:"
+        snapper ls || true
+        snapper -c home ls || true
+    else
+        echo "  -> NOTA: sysguides-snapper-fedora/install.sh requiere ejecutarse como usuario normal (no root)."
+        echo "     Ejecutalo manualmente con tu usuario:"
+        echo "       git clone https://github.com/SysGuides/sysguides-snapper-fedora && cd sysguides-snapper-fedora && chmod +x install.sh && ./install.sh"
+    fi
 fi
 
 echo ""
