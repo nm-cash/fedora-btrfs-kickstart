@@ -23,9 +23,10 @@ Conversión automatizada con **Fedora Netinstaller + Anaconda Kickstart** de las
 ├── kickstart-btrfs-vm.cfg       # VM SIN cifrado (Minimal GNOME + spice-vdagent, mirrors CH,DE)
 ├── kickstart-fde.cfg            # Bare-metal CON cifrado LUKS2 + /boot cifrado
 ├── kickstart-fde-vm.cfg         # VM CON cifrado LUKS2 + /boot cifrado (mirrors CH,DE)
-├── updates.img                  # Parche de arranque para Anaconda (habilita /boot cifrado)
+├── updates.img                  # Parche temprano para Anaconda (para inst.updates=...)
+├── ventoy-updates.tar.gz        # Mismo parche empaquetado para el plugin `injection` de Ventoy
 ├── scripts/
-│   ├── build-updates-img.sh     # Regenera updates.img de forma reproducible
+│   ├── build-updates-img.sh     # Regenera updates.img y ventoy-updates.tar.gz de forma reproducible
 │   ├── post-install.sh          # Script unificado de primer arranque (detecta FDE vs non-FDE)
 │   ├── fallback-partitioning.sh # Particionado manual en tty2 (GNOME / KDE Plasma / XFCE)
 │   └── fallback-luks2-chroot.sh # Configuración LUKS2/GRUB en chroot antes de reiniciar (fallback)
@@ -52,6 +53,8 @@ Este repositorio resuelve el problema limpiamente con **[`updates.img`](updates.
 - El parche sobre `base.py` se aplica **antes** de que Python arranque Anaconda o cargue el módulo de storage.
 - Es **independiente de la versión de Fedora/Python** (usa `python3.*`, sin tener que extraer `base.py` de cada nueva ISO).
 - **Resultado:** particionado 100% automatizado en Kickstart incluso con Full Disk Encryption, compatible tanto con la GUI como con modo texto puro (`inst.text`).
+
+> **Usuarios de Ventoy:** [`ventoy-updates.tar.gz`](ventoy-updates.tar.gz) empaqueta exactamente la misma unidad systemd bajo `updates/` para el plugin `injection` de Ventoy (que descomprime en la raíz `/` del initramfs), disparando el overlay `/updates` de Dracut automáticamente sin editar GRUB. Ver el [Flujo con Ventoy](#flujo-con-ventoy-sin-editar-grub) más abajo.
 
 ---
 
@@ -142,6 +145,41 @@ Este repositorio resuelve el problema limpiamente con **[`updates.img`](updates.
 
 ---
 
+## Flujo con Ventoy (sin editar GRUB)
+
+Podés lanzar cualquiera de los 4 perfiles Kickstart directamente desde un pendrive **Ventoy** sin tipear parámetros en GRUB:
+
+1. Copiá los 4 archivos `kickstart-*.cfg` y `ventoy-updates.tar.gz` dentro de `/ks/` en tu partición de Ventoy.
+2. Configurá `/ventoy/ventoy.json` combinando `auto_install` e `injection` (ajustando el nombre de tu ISO):
+
+```json
+{
+    "auto_install": [
+        {
+            "image": "/Fedora-Everything-netinst-x86_64-45-1.4.iso",
+            "template": [
+                "/ks/kickstart-btrfs.cfg",
+                "/ks/kickstart-btrfs-vm.cfg",
+                "/ks/kickstart-fde.cfg",
+                "/ks/kickstart-fde-vm.cfg"
+            ]
+        }
+    ],
+    "injection": [
+        {
+            "image": "/Fedora-Everything-netinst-x86_64-45-1.4.iso",
+            "archive": "/ks/ventoy-updates.tar.gz"
+        }
+    ]
+}
+```
+
+3. Arrancá desde el pendrive Ventoy (en máquina real o por redirección USB en `virt-manager`), elegí la ISO de Fedora Netinstaller y seleccioná el Kickstart deseado desde el menú de Ventoy.
+   - `injection` inyecta `/updates/...` en el initramfs automáticamente para FDE (y es completamente inofensivo en instalaciones sin cifrado).
+   - Si además querés modo texto puro (`inst.text`), podés presionar `e` en el menú GRUB de la ISO para agregar `inst.text`, o dejar que Anaconda arranque normal.
+
+---
+
 ## Flujo Fallback (manual en `tty2` / Live USB sin `updates.img`)
 
 Si necesitás instalar manualmente (por ejemplo, con **KDE Plasma** o **XFCE**, o desde una Live USB sin `inst.updates`):
@@ -178,7 +216,7 @@ Antes de usar estos archivos en tu hardware, revisá estos valores en `kickstart
 
 ## Mantenimiento y validación
 
-- **Regenerar `updates.img`** tras modificar la unidad systemd:
+- **Regenerar `updates.img` y `ventoy-updates.tar.gz`** tras modificar la unidad systemd:
   ```bash
   ./scripts/build-updates-img.sh
   ```

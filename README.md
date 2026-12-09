@@ -23,9 +23,10 @@ Automated **Fedora Netinstaller + Anaconda Kickstart** conversion of the two Sys
 ├── kickstart-btrfs-vm.cfg       # VM, NO encryption (Minimal GNOME + spice-vdagent, CH/DE mirrors)
 ├── kickstart-fde.cfg            # Bare-metal, FDE (LUKS2 + encrypted /boot + Btrfs)
 ├── kickstart-fde-vm.cfg         # VM, FDE (LUKS2 + encrypted /boot + Btrfs, CH/DE mirrors)
-├── updates.img                  # Anaconda early-boot patch enabling encrypted /boot
+├── updates.img                  # Anaconda early-boot patch (for inst.updates=...)
+├── ventoy-updates.tar.gz        # Same patch packaged for Ventoy's `injection` plugin
 ├── scripts/
-│   ├── build-updates-img.sh     # Reproducible builder for updates.img
+│   ├── build-updates-img.sh     # Reproducible builder for updates.img & ventoy-updates.tar.gz
 │   ├── post-install.sh          # Unified first-boot helper (auto-detects FDE vs non-FDE)
 │   ├── fallback-partitioning.sh # Interactive tty2 manual partitioner (GNOME / KDE Plasma / XFCE)
 │   └── fallback-luks2-chroot.sh # Interactive tty2 pre-reboot chroot helper (manual FDE fallback)
@@ -52,6 +53,8 @@ This repository solves it cleanly with **[`updates.img`](updates.img)** (generat
 - `base.py` is patched **before** Python ever starts Anaconda or loads the storage module.
 - It is **Fedora/Python-version independent** (matches `python3.*`, so you never have to extract `base.py` from each new ISO).
 - **Result:** 100% automated Kickstart partitioning for Full Disk Encryption, compatible with both graphical mode and pure text mode (`inst.text`).
+
+> **Ventoy users:** [`ventoy-updates.tar.gz`](ventoy-updates.tar.gz) packages the exact same systemd unit under `updates/` for Ventoy's `injection` plugin (which unpacks directly into the initramfs root `/`), triggering Dracut's `/updates` overlay automatically with zero GRUB edits. See the [Ventoy Workflow](#ventoy-workflow-zero-grub-edits) below.
 
 ---
 
@@ -142,6 +145,41 @@ This repository solves it cleanly with **[`updates.img`](updates.img)** (generat
 
 ---
 
+## Ventoy Workflow (Zero GRUB Edits)
+
+You can boot all 4 Kickstart profiles directly from a **Ventoy** USB drive without editing kernel parameters in GRUB:
+
+1. Copy the 4 `kickstart-*.cfg` files and `ventoy-updates.tar.gz` into `/ks/` on your Ventoy partition.
+2. Configure `/ventoy/ventoy.json` with both `auto_install` and `injection` (adjust the ISO filename to match yours):
+
+```json
+{
+    "auto_install": [
+        {
+            "image": "/Fedora-Everything-netinst-x86_64-45-1.4.iso",
+            "template": [
+                "/ks/kickstart-btrfs.cfg",
+                "/ks/kickstart-btrfs-vm.cfg",
+                "/ks/kickstart-fde.cfg",
+                "/ks/kickstart-fde-vm.cfg"
+            ]
+        }
+    ],
+    "injection": [
+        {
+            "image": "/Fedora-Everything-netinst-x86_64-45-1.4.iso",
+            "archive": "/ks/ventoy-updates.tar.gz"
+        }
+    ]
+}
+```
+
+3. Boot the Ventoy USB (bare-metal or USB passthrough in `virt-manager`), pick the Fedora Netinstaller ISO, and select your desired Kickstart template from Ventoy's menu.
+   - `injection` automatically injects `/updates/...` into the initramfs for FDE installs (and is completely harmless on non-FDE installs).
+   - If you also want text-only mode (`inst.text`), you can press `e` in the ISO's GRUB menu to append `inst.text` or let Anaconda run graphically.
+
+---
+
 ## Fallback Workflow (Manual `tty2` / Live USB without `updates.img`)
 
 If you want to install manually (for example, with **KDE Plasma** or **XFCE**, or from a Workstation Live USB without `inst.updates`):
@@ -178,7 +216,7 @@ Before using these Kickstarts on your own hardware, review these defaults inside
 
 ## Maintenance & Validation
 
-- **Rebuild `updates.img`** after editing the systemd unit:
+- **Rebuild `updates.img` and `ventoy-updates.tar.gz`** after editing the systemd unit:
   ```bash
   ./scripts/build-updates-img.sh
   ```
