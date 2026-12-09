@@ -20,9 +20,9 @@ Automated **Fedora Netinstaller + Anaconda Kickstart** conversion of the two Sys
 ```text
 .
 ├── kickstart-btrfs.cfg          # Bare-metal, NO encryption (Minimal GNOME + @virtualization)
-├── kickstart-btrfs-vm.cfg       # VM, NO encryption (Minimal GNOME + spice-vdagent, CH/DE mirrors)
+├── kickstart-btrfs-vm.cfg       # VM, NO encryption (Minimal GNOME + spice-vdagent)
 ├── kickstart-fde.cfg            # Bare-metal, FDE (LUKS2 + encrypted /boot + Btrfs)
-├── kickstart-fde-vm.cfg         # VM, FDE (LUKS2 + encrypted /boot + Btrfs, CH/DE mirrors)
+├── kickstart-fde-vm.cfg         # VM, FDE (LUKS2 + encrypted /boot + Btrfs + spice-vdagent)
 ├── updates.img                  # Anaconda early-boot patch (for inst.updates=...)
 ├── ventoy-updates.tar.gz        # Same patch packaged for Ventoy's `injection` plugin
 ├── scripts/
@@ -214,7 +214,7 @@ Before using these Kickstarts on your own hardware, review these defaults inside
 - **Release:** `#version=F45` and `url --metalink="...repo=fedora-45..."`
 - **Locale, Keyboard & Timezone:** Default to `en_US.UTF-8`, `us`, and `UTC` — customizable interactively during `%pre` on `tty8` (`[y/N]`).
 - **Optional Third-Party Software:** **Brave Browser** and **OpenSnitch** are opt-in `[y/N]` prompts during `%pre` (not forced on all users).
-- **Mirror country filter:** Empty (`""`) on bare-metal configs; `CH,DE` on `-vm` configs.
+- **Mirror country filter:** Unfiltered by default (`COUNTRIES=""` across all profiles). If you want to restrict mirrors by country, optionally append `&country=XX,YY` to `url --metalink=...` and set `COUNTRIES="XX,YY"` in `%post`.
 - **Customizing `%packages`:** The `%packages` section is grouped by category (core filesystem tools, minimal GNOME desktop, USB/media utilities, optional apps) so you can freely add, remove, or replace packages to build your own customized Fedora variant. If you replace GNOME with another desktop environment, also swap the Display Manager Btrfs subvolume in `%pre` (`gdm` -> `plasmalogin` for KDE Plasma, or `lightdm` + `lightdm-data` for XFCE).
 - **Hardening & desktop defaults in `%post`:** `firewalld` default zone `drop` (no SSH / no HTTP), HTTPS-only DNF5 repos, and `dconf` defaults.
 

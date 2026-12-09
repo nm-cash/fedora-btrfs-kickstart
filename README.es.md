@@ -20,9 +20,9 @@ Conversión automatizada con **Fedora Netinstaller + Anaconda Kickstart** de las
 ```text
 .
 ├── kickstart-btrfs.cfg          # Bare-metal SIN cifrado (Minimal GNOME + @virtualization)
-├── kickstart-btrfs-vm.cfg       # VM SIN cifrado (Minimal GNOME + spice-vdagent, mirrors CH,DE)
+├── kickstart-btrfs-vm.cfg       # VM SIN cifrado (Minimal GNOME + spice-vdagent)
 ├── kickstart-fde.cfg            # Bare-metal CON cifrado LUKS2 + /boot cifrado
-├── kickstart-fde-vm.cfg         # VM CON cifrado LUKS2 + /boot cifrado (mirrors CH,DE)
+├── kickstart-fde-vm.cfg         # VM CON cifrado LUKS2 + /boot cifrado + spice-vdagent
 ├── updates.img                  # Parche temprano para Anaconda (para inst.updates=...)
 ├── ventoy-updates.tar.gz        # Mismo parche empaquetado para el plugin `injection` de Ventoy
 ├── scripts/
@@ -214,7 +214,7 @@ Antes de usar estos archivos en tu hardware, revisá estos valores en `kickstart
 - **Versión de Fedora:** `#version=F45` y `url --metalink="...repo=fedora-45..."`
 - **Idioma, teclado y zona horaria:** Por defecto `en_US.UTF-8`, `us` y `UTC`, personalizables de forma interactiva durante `%pre` en `tty8` (`[y/N]`).
 - **Software opcional de terceros:** **Brave Browser** y **OpenSnitch** se eligen por prompt `[y/N]` durante `%pre` (no se fuerzan para todos los usuarios).
-- **Filtro de país para mirrors:** Vacío (`""`) en perfiles bare-metal; `CH,DE` en perfiles `-vm`.
+- **Filtro de país para mirrors:** Sin filtro por defecto (`COUNTRIES=""` en todos los perfiles). Si querés restringir los mirrors por país, podés agregar opcionalmente `&country=XX,YY` en `url --metalink=...` y definir `COUNTRIES="XX,YY"` en `%post`.
 - **Personalización de `%packages`:** La sección `%packages` está comentada y agrupada por categoría para que puedas agregar, quitar o reemplazar paquetes y obtener variantes customizadas de tu instalación final. Si cambiás GNOME por otro entorno de escritorio, actualizá también el subvolumen Btrfs del Display Manager en `%pre` (`gdm` -> `plasmalogin` para KDE Plasma, o `lightdm` + `lightdm-data` para XFCE).
 - **Hardening y defaults en `%post`:** `firewalld` en zona `drop` (sin SSH ni HTTP), repos DNF5 solo HTTPS y preferencias `dconf`.
 
