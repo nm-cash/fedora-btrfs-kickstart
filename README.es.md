@@ -11,7 +11,7 @@ Conversión automatizada con **Fedora Netinstaller + Anaconda Kickstart** de las
 
 > **Objetivo actual:** **Fedora 45** (`Minimal GNOME`). Para futuros releases (46, 47, ...), basta actualizar `#version=F45` y `repo=fedora-45` en los archivos `.cfg`.
 >
-> **Estado:** Listo para pruebas en máquina real / VM. Revisá la sección de [Personalización](#personalización) antes de ejecutarlo en tu equipo.
+> **Estado:** Flujo FDE + Ventoy verificado de punta a punta en Fedora 45 (`QEMU/KVM`). Todos los Kickstarts y scripts están en **inglés por defecto (`en_US.UTF-8` / `us` / `UTC`)** con prompts interactivos en `%pre` para personalizarlos. Revisá [Personalización](#personalización) para adaptar `%packages` a tu variante.
 
 ---
 
@@ -99,7 +99,10 @@ Este repositorio resuelve el problema limpiamente con **[`updates.img`](updates.
      inst.ks=hd:LABEL=KS:/kickstart-btrfs.cfg inst.text
      ```
    *(Para VMs, reemplazá `kickstart-btrfs.cfg` por `kickstart-btrfs-vm.cfg`.)*
-3. Si hay un único disco interno (se excluyen USB y Ventoy automáticamente), el particionado y la instalación avanzan solos. Si hay más de un disco interno, se abre un selector interactivo en `tty8`.
+3. Durante `%pre` en `tty8`, el instalador:
+   - Detecta los discos internos candidatos (excluyendo USB y Ventoy automáticamente) y pide confirmación explícita (`YES`).
+   - Ofrece cambiar el idioma, teclado y zona horaria por defecto (`en_US.UTF-8` / `us` / `UTC`, `[y/N]`).
+   - Pregunta si deseás instalar software opcional de terceros (**Brave Browser** y **OpenSnitch**, `[y/N]`).
 4. Reiniciá, completá GNOME Initial Setup, abrí Ptyxis y ejecutá:
    ```bash
    sudo fedora-post-install
@@ -126,8 +129,10 @@ Este repositorio resuelve el problema limpiamente con **[`updates.img`](updates.
      ```
    *(Para VMs, reemplazá `kickstart-fde.cfg` por `kickstart-fde-vm.cfg`.)*
 3. Durante `%pre` en `tty8`, el instalador:
-   - Verifica que `updates.img` haya activado `encryption_support = True`.
-   - Muestra el disco interno detectado y solicita confirmación (`SI`).
+   - Verifica que `updates.img` / `ventoy-updates.tar.gz` haya activado `encryption_support = True`.
+   - Muestra el disco interno detectado y solicita confirmación explícita (`YES`).
+   - Ofrece cambiar el idioma, teclado y zona horaria por defecto (`en_US.UTF-8` / `us` / `UTC`, `[y/N]`).
+   - Pregunta si deseás instalar software opcional de terceros (**Brave Browser** y **OpenSnitch**, `[y/N]`).
    - Solicita la passphrase de LUKS2 de forma oculta (se guarda únicamente en RAM `/tmp` con permisos `0600` y se destruye con `shred` en `%post --nochroot`, nunca en el `.cfg`).
 4. Anaconda crea LUKS2 directamente con **PBKDF2 (`500000` iteraciones)** en slot 0 y los 11 subvolúmenes Btrfs. `%post` configura `/etc/default/grub` (`GRUB_PRELOAD_MODULES="cryptodisk luks"`, `GRUB_ENABLE_CRYPTODISK=y`), ejecuta `grub2-mkconfig`, inyecta `cryptomount -u <UUID_SIN_GUIONES>` en `/boot/efi/EFI/fedora/grub.cfg` y asegura `compress=zstd:1` en `/etc/fstab`.
 5. Al reiniciar por primera vez:
@@ -207,10 +212,11 @@ Si necesitás instalar manualmente (por ejemplo, con **KDE Plasma** o **XFCE**, 
 Antes de usar estos archivos en tu hardware, revisá estos valores en `kickstart-*.cfg`:
 
 - **Versión de Fedora:** `#version=F45` y `url --metalink="...repo=fedora-45..."`
-- **Teclado e idioma:** `keyboard --vckeymap=latam --xlayouts='latam'`, `lang en_US.UTF-8`
-- **Zona horaria:** `timezone America/Buenos_Aires --utc`
-- **Filtro de país para mirrors:** Vacío (`""`) en perfiles bare-metal; `CH,DE` en perfiles `-vm`
-- **Paquetería y `%post`:** GNOME mínimo, `firewalld` en zona `drop` (sin SSH ni HTTP), preferencias `dconf`, Brave Browser y OpenSnitch
+- **Idioma, teclado y zona horaria:** Por defecto `en_US.UTF-8`, `us` y `UTC`, personalizables de forma interactiva durante `%pre` en `tty8` (`[y/N]`).
+- **Software opcional de terceros:** **Brave Browser** y **OpenSnitch** se eligen por prompt `[y/N]` durante `%pre` (no se fuerzan para todos los usuarios).
+- **Filtro de país para mirrors:** Vacío (`""`) en perfiles bare-metal; `CH,DE` en perfiles `-vm`.
+- **Personalización de `%packages`:** La sección `%packages` está comentada y agrupada por categoría para que puedas agregar, quitar o reemplazar paquetes y obtener variantes customizadas de tu instalación final. Si cambiás GNOME por otro entorno de escritorio, actualizá también el subvolumen Btrfs del Display Manager en `%pre` (`gdm` -> `plasmalogin` para KDE Plasma, o `lightdm` + `lightdm-data` para XFCE).
+- **Hardening y defaults en `%post`:** `firewalld` en zona `drop` (sin SSH ni HTTP), repos DNF5 solo HTTPS y preferencias `dconf`.
 
 ---
 

@@ -11,7 +11,7 @@ Automated **Fedora Netinstaller + Anaconda Kickstart** conversion of the two Sys
 
 > **Current target:** **Fedora 45** (`Minimal GNOME`). To move to a newer Fedora release (46, 47, ...), update `#version=F45` and `repo=fedora-45` in the `.cfg` files.
 >
-> **Status:** Ready for real-hardware / VM testing. Review the [Customization](#customization) section before running on your machine.
+> **Status:** End-to-end FDE + Ventoy workflow verified live on Fedora 45 (`QEMU/KVM`). All Kickstarts and scripts default to **English (`en_US.UTF-8` / `us` / `UTC`)** with interactive `%pre` override prompts. Review [Customization](#customization) to tailor `%packages` for your own variant.
 
 ---
 
@@ -99,7 +99,10 @@ This repository solves it cleanly with **[`updates.img`](updates.img)** (generat
      inst.ks=hd:LABEL=KS:/kickstart-btrfs.cfg inst.text
      ```
    *(For VMs, replace `kickstart-btrfs.cfg` with `kickstart-btrfs-vm.cfg`.)*
-3. If a single internal disk is present (USB/Ventoy devices are automatically excluded), partitioning and installation run unattended. If multiple internal disks are detected, an interactive disk picker opens on `tty8`.
+3. During `%pre` on `tty8`, the installer:
+   - Detects internal candidate disks (automatically excluding USB and Ventoy devices) and asks for explicit confirmation (`YES`).
+   - Offers to override the default locale, keyboard layout, and timezone (`en_US.UTF-8` / `us` / `UTC`, `[y/N]`).
+   - Prompts whether to install optional third-party software (**Brave Browser** and **OpenSnitch**, `[y/N]`).
 4. Reboot into Fedora, complete GNOME Initial Setup, open Ptyxis, and run:
    ```bash
    sudo fedora-post-install
@@ -126,8 +129,10 @@ This repository solves it cleanly with **[`updates.img`](updates.img)** (generat
      ```
    *(For VMs, replace `kickstart-fde.cfg` with `kickstart-fde-vm.cfg`.)*
 3. During `%pre` on `tty8`, the installer:
-   - Verifies that `updates.img` activated `encryption_support = True`.
-   - Displays the target disk and asks for explicit confirmation (`SI`).
+   - Verifies that `updates.img` / `ventoy-updates.tar.gz` activated `encryption_support = True`.
+   - Displays the target disk and asks for explicit confirmation (`YES`).
+   - Offers to override the default locale, keyboard layout, and timezone (`en_US.UTF-8` / `us` / `UTC`, `[y/N]`).
+   - Prompts whether to install optional third-party software (**Brave Browser** and **OpenSnitch**, `[y/N]`).
    - Prompts interactively for the LUKS2 passphrase (hidden input; written only to RAM `/tmp` with `0600` permissions and securely wiped with `shred` in `%post --nochroot` — never stored in the Kickstart file).
 4. Anaconda formats LUKS2 with **PBKDF2 (`500000` iterations)** in slot 0 and creates all 11 Btrfs subvolumes. `%post` configures `/etc/default/grub` (`GRUB_PRELOAD_MODULES="cryptodisk luks"`, `GRUB_ENABLE_CRYPTODISK=y`), runs `grub2-mkconfig`, injects `cryptomount -u <LUKS_UUID_NO_DASHES>` into `/boot/efi/EFI/fedora/grub.cfg`, and ensures `compress=zstd:1` in `/etc/fstab`.
 5. On first reboot:
@@ -207,10 +212,11 @@ If you want to install manually (for example, with **KDE Plasma** or **XFCE**, o
 Before using these Kickstarts on your own hardware, review these defaults inside `kickstart-*.cfg`:
 
 - **Release:** `#version=F45` and `url --metalink="...repo=fedora-45..."`
-- **Keyboard & Locale:** `keyboard --vckeymap=latam --xlayouts='latam'`, `lang en_US.UTF-8`
-- **Timezone:** `timezone America/Buenos_Aires --utc`
-- **Mirror country filter:** Empty (`""`) on bare-metal configs; `CH,DE` on `-vm` configs
-- **Packages & `%post`:** Minimal GNOME base, `firewalld` default zone `drop` (no SSH / no HTTP), `dconf` defaults, Brave Browser, and OpenSnitch
+- **Locale, Keyboard & Timezone:** Default to `en_US.UTF-8`, `us`, and `UTC` — customizable interactively during `%pre` on `tty8` (`[y/N]`).
+- **Optional Third-Party Software:** **Brave Browser** and **OpenSnitch** are opt-in `[y/N]` prompts during `%pre` (not forced on all users).
+- **Mirror country filter:** Empty (`""`) on bare-metal configs; `CH,DE` on `-vm` configs.
+- **Customizing `%packages`:** The `%packages` section is grouped by category (core filesystem tools, minimal GNOME desktop, USB/media utilities, optional apps) so you can freely add, remove, or replace packages to build your own customized Fedora variant. If you replace GNOME with another desktop environment, also swap the Display Manager Btrfs subvolume in `%pre` (`gdm` -> `plasmalogin` for KDE Plasma, or `lightdm` + `lightdm-data` for XFCE).
+- **Hardening & desktop defaults in `%post`:** `firewalld` default zone `drop` (no SSH / no HTTP), HTTPS-only DNF5 repos, and `dconf` defaults.
 
 ---
 

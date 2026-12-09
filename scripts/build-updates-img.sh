@@ -2,24 +2,24 @@
 # ==============================================================================
 # build-updates-img.sh
 # ==============================================================================
-# Genera dos artefactos reproducibles para habilitar /boot cifrado en Anaconda:
-#   1. `updates.img` (cpio + gzip)          -> para `inst.updates=...`
-#   2. `ventoy-updates.tar.gz` (ustar + gz) -> para el plugin `injection` de Ventoy
+# Generates two reproducible artifacts to enable encrypted /boot in Anaconda:
+#   1. `updates.img` (cpio + gzip)          -> for `inst.updates=...`
+#   2. `ventoy-updates.tar.gz` (ustar + gz) -> for Ventoy's `injection` plugin
 #
-# Qué resuelven:
-#   En instalaciones con Full Disk Encryption (FDE) y /boot cifrado dentro de
-#   LUKS2, Anaconda rechaza el esquema si `encryption_support = False` en:
+# What they solve:
+#   For Full Disk Encryption (FDE) with /boot inside a LUKS2 container,
+#   Anaconda rejects the layout while `encryption_support = False` in:
 #     /usr/lib64/python3.*/site-packages/pyanaconda/modules/storage/bootloader/base.py
 #
-#   Ambos artefactos colocan la unidad systemd `anaconda-enable-boot-encryption.service`
-#   en el overlay `/updates` del initramfs para que Dracut (`apply-live-updates.sh`)
-#   la copie a `$NEWROOT` ANTES de `switch_root`. La unidad corre ANTES de
-#   `anaconda-pre.service`, `anaconda.service` y `anaconda-direct.service`,
-#   aplicando el parche antes de que Python cargue el módulo de storage.
-#   Es independiente de la versión de Fedora/Python (3.13, 3.14, 3.15, etc.).
+#   Both artifacts place `anaconda-enable-boot-encryption.service` inside the
+#   initramfs `/updates` overlay so Dracut (`apply-live-updates.sh`) copies it
+#   into `$NEWROOT` BEFORE `switch_root`. The unit runs BEFORE
+#   `anaconda-pre.service`, `anaconda.service`, and `anaconda-direct.service`,
+#   patching `base.py` before Python loads the storage module.
+#   Version-independent across Fedora/Python releases (3.13, 3.14, 3.15, etc.).
 #
-# Uso:
-#   ./scripts/build-updates-img.sh [ruta-updates.img] [ruta-ventoy-updates.tar.gz]
+# Usage:
+#   ./scripts/build-updates-img.sh [path-to-updates.img] [path-to-ventoy-updates.tar.gz]
 # ==============================================================================
 set -euo pipefail
 
@@ -33,7 +33,7 @@ VENTOY_TGZ="$(realpath -m "$VENTOY_TGZ")"
 
 for cmd in cpio gzip tar find; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
-        echo "ERROR: Falta el comando requerido '$cmd'." >&2
+        echo "ERROR: Missing required command '$cmd'." >&2
         exit 1
     fi
 done
@@ -41,7 +41,7 @@ done
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
 
-# Construir árbol bajo ${WORKDIR}/updates/ para compartirlo entre cpio y tar
+# Build tree under ${WORKDIR}/updates/ so both cpio and tar share the exact same payload
 STAGE_DIR="${WORKDIR}/updates"
 UNIT_DIR="${STAGE_DIR}/usr/lib/systemd/system"
 WANTS_DIR="${UNIT_DIR}/anaconda.target.wants"
@@ -67,22 +67,22 @@ chmod 0644 "${UNIT_DIR}/anaconda-enable-boot-encryption.service"
 ln -s "../anaconda-enable-boot-encryption.service" \
       "${WANTS_DIR}/anaconda-enable-boot-encryption.service"
 
-# 1. Generar updates.img (raíz = contenido de /updates, cpio newc + gzip, owner 0:0)
+# 1. Build updates.img (root = contents of /updates, cpio newc + gzip, owner 0:0)
 mkdir -p "$(dirname "$UPDATES_IMG")"
 (
     cd "$STAGE_DIR"
     find . -mindepth 1 -print | LC_ALL=C sort | cpio -o -H newc -R 0:0 --quiet | gzip -9 > "$UPDATES_IMG"
 )
 
-# 2. Generar ventoy-updates.tar.gz (raíz = updates/..., ustar compatible con BusyBox, owner 0:0)
+# 2. Build ventoy-updates.tar.gz (root = updates/..., ustar for BusyBox compatibility, owner 0:0)
 mkdir -p "$(dirname "$VENTOY_TGZ")"
 (
     cd "$WORKDIR"
     tar --format=ustar --owner=0 --group=0 -czf "$VENTOY_TGZ" updates
 )
 
-echo "=== Generado: ${UPDATES_IMG} ==="
+echo "=== Generated: ${UPDATES_IMG} ==="
 gzip -dc "$UPDATES_IMG" | cpio -tv --quiet
 echo ""
-echo "=== Generado: ${VENTOY_TGZ} ==="
+echo "=== Generated: ${VENTOY_TGZ} ==="
 tar -tzvf "$VENTOY_TGZ"
