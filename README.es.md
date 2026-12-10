@@ -88,7 +88,7 @@ Este repositorio resuelve el problema limpiamente con **[`updates.img`](updates.
 2. En el menú GRUB, presioná `e` y agregá `inst.ks=...` al final de la línea `linux` (agregá `inst.text` para prescindir por completo de la GUI):
    - **Directo desde GitHub:**
      ```text
-     inst.ks=https://raw.githubusercontent.com/nm-cash/fedora-btrfs-kickstart/main/kickstart-btrfs.cfg inst.text
+     inst.ks=https://raw.githubusercontent.com/skyd1v3/fedora-btrfs-kickstart/main/kickstart-btrfs.cfg inst.text
      ```
    - **Desde un servidor HTTP local** (`python3 -m http.server 8000`):
      ```text
@@ -117,7 +117,7 @@ Este repositorio resuelve el problema limpiamente con **[`updates.img`](updates.
 2. En el menú GRUB, presioná `e` y agregá **ambos** parámetros (`inst.ks=...` e `inst.updates=...`) al final de la línea `linux`:
    - **Directo desde GitHub:**
      ```text
-     inst.ks=https://raw.githubusercontent.com/nm-cash/fedora-btrfs-kickstart/main/kickstart-fde.cfg inst.updates=https://raw.githubusercontent.com/nm-cash/fedora-btrfs-kickstart/main/updates.img inst.text
+     inst.ks=https://raw.githubusercontent.com/skyd1v3/fedora-btrfs-kickstart/main/kickstart-fde.cfg inst.updates=https://raw.githubusercontent.com/skyd1v3/fedora-btrfs-kickstart/main/updates.img inst.text
      ```
    - **Desde un servidor HTTP local:**
      ```text
